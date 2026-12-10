@@ -1,3 +1,4 @@
+// Crop model for AgriBridge
 #![forbid(unsafe_code)]
 
 /// Details of a crop that a farmer wants to sell.
