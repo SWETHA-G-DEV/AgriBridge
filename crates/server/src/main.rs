@@ -11,6 +11,8 @@ use sqlx::PgPool;
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
 
+mod auth;
+mod listings;
 mod prices;
 
 #[derive(Clone)]
@@ -161,6 +163,10 @@ fn create_app(state: AppState) -> Router {
         .route("/api/commodities", get(list_commodities))
         .route("/api/markets", get(list_markets))
         .route("/api/prices", get(prices::list_prices))
+        .route(
+            "/api/listings",
+            get(listings::list_listings).post(listings::create_listing),
+        )
         .with_state(state)
         .layer(cors)
 }

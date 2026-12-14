@@ -1,0 +1,203 @@
+//! Farmer listings: POST /api/listings and GET /api/listings.
+
+use axum::{
+    Json,
+    extract::{Query, State},
+    http::{HeaderMap, StatusCode},
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::auth::{ApiError, api_error, current_user, require_role};
+use crate::{AppState, paise_to_rupees};
+
+#[derive(Debug, Deserialize)]
+pub struct CreateListing {
+    /// English commodity name, for example "Tomato"
+    pub commodity: String,
+    pub quantity_kg: i32,
+    pub village: String,
+    /// Format: YYYY-MM-DD
+    pub harvest_date: String,
+    /// Optional asking price in rupees per kg
+    pub asking_price: Option<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ListingFilters {
+    pub commodity: Option<String>,
+}
+
+pub async fn create_listing(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CreateListing>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let user = current_user(&state.pool, &headers).await?;
+    require_role(&user, "farmer")?;
+
+    let commodity = body.commodity.trim();
+    let village = body.village.trim();
+    let harvest_date = body.harvest_date.trim();
+
+    if commodity.is_empty() || village.is_empty() || harvest_date.is_empty() {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "commodity, village and harvest_date are required",
+        ));
+    }
+    if body.quantity_kg < 1 || body.quantity_kg > 1_000_000 {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "quantity_kg must be between 1 and 1000000",
+        ));
+    }
+
+    let asking_paise: Option<i64> = match body.asking_price {
+        None => None,
+        Some(price) if price.is_finite() && price > 0.0 && price <= 1_000_000.0 => {
+            Some((price * 100.0).round() as i64)
+        }
+        Some(_) => {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "asking_price must be a positive number (rupees per kg)",
+            ));
+        }
+    };
+
+    let result = sqlx::query_scalar::<_, String>(
+        "INSERT INTO listings
+            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise)
+         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8
+         FROM commodities c
+         WHERE lower(c.name_en) = lower($2::text)
+         RETURNING id::text",
+    )
+    .bind(&user.id)
+    .bind(commodity)
+    .bind(body.quantity_kg)
+    .bind(village)
+    .bind(harvest_date)
+    .bind(asking_paise)
+    .fetch_optional(&state.pool)
+    .await;
+
+    match result {
+        Ok(Some(id)) => Ok((
+            StatusCode::CREATED,
+            Json(json!({
+                "success": true,
+                "id": id,
+                "status": "open",
+                "message": "Listing created"
+            })),
+        )),
+
+        Ok(None) => Err(api_error(StatusCode::BAD_REQUEST, "Unknown commodity")),
+        Err(error) => {
+            eprintln!("Listing insert failed: {error}");
+            // Class 22 = bad data (for example a wrong date), class 23 = constraint.
+            let bad_input = matches!(
+                &error,
+                sqlx::Error::Database(db)
+                    if db.code().is_some_and(|c| c.starts_with("22") || c.starts_with("23"))
+            );
+            if bad_input {
+                Err(api_error(
+                    StatusCode::BAD_REQUEST,
+                    "Invalid data (check harvest_date format YYYY-MM-DD)",
+                ))
+            } else {
+                Err(api_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Could not create listing",
+                ))
+            }
+        }
+    }
+}
+
+type ListingRow = (
+    String,
+    String,
+    String,
+    i32,
+    String,
+    String,
+    Option<i64>,
+    String,
+    String,
+);
+
+pub async fn list_listings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(filters): Query<ListingFilters>,
+) -> Result<Json<Value>, ApiError> {
+    current_user(&state.pool, &headers).await?;
+
+    let commodity = filters
+        .commodity
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty());
+
+    let rows = sqlx::query_as::<_, ListingRow>(
+        "SELECT
+            l.id::text,
+            c.name_en,
+            c.name_ta,
+            l.quantity_kg,
+            l.village,
+            l.harvest_date::text,
+            l.asking_paise,
+            l.status,
+            u.name
+         FROM listings l
+         JOIN commodities c ON c.id = l.commodity_id
+         JOIN users u ON u.id = l.farmer_id
+         WHERE l.status = 'open'
+
+           AND ($1::text IS NULL OR lower(c.name_en) = lower($1::text))
+         ORDER BY l.created_at DESC",
+    )
+    .bind(commodity)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|error| {
+        eprintln!("Listing query failed: {error}");
+        api_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Could not fetch listings",
+        )
+    })?;
+
+    let listings: Vec<Value> = rows
+        .into_iter()
+        .map(
+            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer)| {
+                json!({
+                    "id": id,
+                    "commodity_name_en": name_en,
+                    "commodity_name_ta": name_ta,
+                    "quantity_kg": quantity_kg,
+                    "village": village,
+                    "harvest_date": harvest_date,
+                    "asking_price": asking.map(paise_to_rupees),
+                    "status": status,
+                    "farmer_name": farmer
+                })
+            },
+        )
+        .collect();
+
+    let count = listings.len();
+
+    Ok(Json(json!({
+        "success": true,
+        "count": count,
+        "unit": "kg",
+        "listings": listings
+    })))
+}
