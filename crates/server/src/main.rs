@@ -17,6 +17,7 @@ mod demands;
 mod interests;
 mod listings;
 mod matching;
+mod net;
 mod prices;
 mod score;
 
@@ -168,6 +169,7 @@ fn create_app(state: AppState) -> Router {
         .route("/api/commodities", get(list_commodities))
         .route("/api/markets", get(list_markets))
         .route("/api/prices", get(prices::list_prices))
+        .route("/api/prices/net", get(net::net_prices))
         .route("/api/matches/listing", get(matching::matches_for_listing))
         .route("/api/matches/demand", get(matching::matches_for_demand))
         .route(
