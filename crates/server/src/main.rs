@@ -11,6 +11,7 @@ use sqlx::PgPool;
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
 
+mod admin;
 mod auth;
 mod demands;
 mod interests;
@@ -182,6 +183,11 @@ fn create_app(state: AppState) -> Router {
             axum::routing::post(interests::decline_interest),
         )
         .route("/api/interests/contact", get(interests::contact))
+        .route("/api/admin/prices/pending", get(admin::pending_prices))
+        .route(
+            "/api/admin/prices/status",
+            axum::routing::post(admin::set_price_status),
+        )
         .route(
             "/api/listings",
             get(listings::list_listings).post(listings::create_listing),
