@@ -10,11 +10,7 @@ pub struct Crop {
 }
 
 impl Crop {
-    pub fn new(
-        name: String,
-        quantity_kg: f64,
-        village: String,
-    ) -> Self {
+    pub fn new(name: String, quantity_kg: f64, village: String) -> Self {
         Self {
             name,
             quantity_kg,
@@ -41,11 +37,10 @@ mod tests {
 }
 impl Crop {
     pub fn is_valid(&self) -> bool {
-        !self.name.trim().is_empty()
-            && self.quantity_kg > 0.0
-            && self.village.trim().len() > 0
+        !self.name.trim().is_empty() && self.quantity_kg > 0.0 && self.village.trim().len() > 0
     }
-}#[cfg(test)]
+}
+#[cfg(test)]
 mod validation_tests {
     use super::*;
 
@@ -62,11 +57,7 @@ mod validation_tests {
 
     #[test]
     fn empty_crop_name_should_return_false() {
-        let crop = Crop::new(
-            "".to_string(),
-            100.0,
-            "Tharamangalam, Salem".to_string(),
-        );
+        let crop = Crop::new("".to_string(), 100.0, "Tharamangalam, Salem".to_string());
 
         assert!(!crop.is_valid());
     }

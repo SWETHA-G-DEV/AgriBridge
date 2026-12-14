@@ -9,11 +9,7 @@ pub struct CropPrice {
 }
 
 impl CropPrice {
-    pub fn new(
-        crop_name: String,
-        price_per_kg: f64,
-        market_name: String,
-    ) -> Self {
+    pub fn new(crop_name: String, price_per_kg: f64, market_name: String) -> Self {
         Self {
             crop_name,
             price_per_kg,
@@ -34,22 +30,14 @@ mod tests {
 
     #[test]
     fn valid_crop_price_should_return_true() {
-        let price = CropPrice::new(
-            "Tomato".to_string(),
-            25.0,
-            "Salem Market".to_string(),
-        );
+        let price = CropPrice::new("Tomato".to_string(), 25.0, "Salem Market".to_string());
 
         assert!(price.is_valid());
     }
 
     #[test]
     fn zero_price_should_return_false() {
-        let price = CropPrice::new(
-            "Tomato".to_string(),
-            0.0,
-            "Salem Market".to_string(),
-        );
+        let price = CropPrice::new("Tomato".to_string(), 0.0, "Salem Market".to_string());
 
         assert!(!price.is_valid());
     }

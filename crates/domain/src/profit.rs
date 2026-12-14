@@ -1,4 +1,3 @@
-
 #![forbid(unsafe_code)]
 
 #[derive(Debug, Clone, PartialEq)]
@@ -17,10 +16,7 @@ impl NetPriceCalculation {
     }
 
     pub fn total_expenses(&self) -> f64 {
-        self.transport_cost
-            + self.loading_cost
-            + self.commission
-            + self.other_expenses
+        self.transport_cost + self.loading_cost + self.commission + self.other_expenses
     }
 
     pub fn estimated_net_amount(&self) -> f64 {
