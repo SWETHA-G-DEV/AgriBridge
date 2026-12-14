@@ -13,6 +13,7 @@ use tower_http::cors::{Any, CorsLayer};
 
 mod auth;
 mod demands;
+mod interests;
 mod listings;
 mod matching;
 mod prices;
@@ -168,6 +169,19 @@ fn create_app(state: AppState) -> Router {
         .route("/api/prices", get(prices::list_prices))
         .route("/api/matches/listing", get(matching::matches_for_listing))
         .route("/api/matches/demand", get(matching::matches_for_demand))
+        .route(
+            "/api/interests",
+            get(interests::list_interests).post(interests::create_interest),
+        )
+        .route(
+            "/api/interests/accept",
+            axum::routing::post(interests::accept_interest),
+        )
+        .route(
+            "/api/interests/decline",
+            axum::routing::post(interests::decline_interest),
+        )
+        .route("/api/interests/contact", get(interests::contact))
         .route(
             "/api/listings",
             get(listings::list_listings).post(listings::create_listing),
