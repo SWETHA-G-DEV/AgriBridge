@@ -1,0 +1,209 @@
+
+use axum::{
+    extract::State,
+    http::StatusCode,
+    routing::get,
+    Json,
+    Router,
+};
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use std::net::SocketAddr;
+use tower_http::cors::CorsLayer;
+
+#[derive(Clone)]
+struct AppState {
+    pool: PgPool,
+}
+
+async fn home() -> Json<Value> {
+    Json(json!({
+        "application": "AgriBridge",
+        "message": "Smart Agriculture Market Linkage Platform",
+        "success": true
+    }))
+}
+
+async fn health(State(state): State<AppState>) -> Result<Json<Value>, StatusCode> {
+    sqlx::query("SELECT 1")
+        .execute(&state.pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Json(json!({
+        "application": "AgriBridge",
+        "service": "backend-api",
+        "database": "connected",
+        "status": "healthy",
+        "success": true
+    })))
+}
+
+async fn list_commodities(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, StatusCode> {
+    let rows = sqlx::query(
+        "SELECT id::text, name_en, name_ta, agmarknet_code, icon
+         FROM commodities
+         ORDER BY name_en"
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    use sqlx::Row;
+
+    let commodities: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            json!({
+                "id": row.get::<String, _>("id"),
+                "name_en": row.get::<String, _>("name_en"),
+                "name_ta": row.get::<String, _>("name_ta"),
+                "agmarknet_code": row.get::<Option<String>, _>("agmarknet_code"),
+                "icon": row.get::<Option<String>, _>("icon")
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "count": commodities.len(),
+        "commodities": commodities,
+        "success": true
+    })))
+}
+
+async fn list_markets(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, StatusCode> {
+    let rows = sqlx::query(
+        "SELECT id::text, name_en, name_ta, state, district, fee_bps, agmarknet_code
+         FROM markets
+         ORDER BY name_en"
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    use sqlx::Row;
+
+    let markets: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            json!({
+                "id": row.get::<String, _>("id"),
+                "name_en": row.get::<String, _>("name_en"),
+                "name_ta": row.get::<String, _>("name_ta"),
+                "state": row.get::<String, _>("state"),
+                "district": row.get::<String, _>("district"),
+                "fee_bps": row.get::<i32, _>("fee_bps"),
+                "agmarknet_code": row.get::<Option<String>, _>("agmarknet_code")
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "count": markets.len(),
+        "markets": markets,
+        "success": true
+    })))
+}
+
+async fn list_prices(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, StatusCode> {
+    let rows = sqlx::query(
+        "SELECT
+            p.id::text,
+            m.name_en AS market_name,
+            m.name_ta AS market_name_ta,
+            c.name_en AS commodity_name,
+            c.name_ta AS commodity_name_ta,
+            p.grade,
+            p.min_paise,
+            p.modal_paise,
+            p.max_paise,
+            p.price_date,
+            p.source,
+            p.status
+         FROM price_observations p
+         JOIN markets m ON p.market_id = m.id
+         JOIN commodities c ON p.commodity_id = c.id
+         WHERE p.status = 'approved'
+         ORDER BY p.price_date DESC, c.name_en, m.name_en"
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    use sqlx::Row;
+
+    let prices: Vec<Value> = rows
+        .iter()
+        .map(|row| {
+            let min_paise: i64 = row.get("min_paise");
+            let modal_paise: i64 = row.get("modal_paise");
+            let max_paise: i64 = row.get("max_paise");
+
+            json!({
+                "id": row.get::<String, _>("id"),
+                "market_name": row.get::<String, _>("market_name"),
+                "market_name_ta": row.get::<String, _>("market_name_ta"),
+                "commodity_name": row.get::<String, _>("commodity_name"),
+                "commodity_name_ta": row.get::<String, _>("commodity_name_ta"),
+                "grade": row.get::<String, _>("grade"),
+                "min_paise": min_paise,
+                "modal_paise": modal_paise,
+                "max_paise": max_paise,
+                "min_price_rupees": min_paise as f64 / 100.0,
+                "modal_price_rupees": modal_paise as f64 / 100.0,
+                "max_price_rupees": max_paise as f64 / 100.0,
+                "price_date": row.get::<chrono::NaiveDate, _>("price_date").to_string(),
+                "source": row.get::<String, _>("source"),
+                "status": row.get::<String, _>("status")
+            })
+        })
+        .collect();
+
+    Ok(Json(json!({
+        "count": prices.len(),
+        "prices": prices,
+        "success": true
+    })))
+}
+
+#[tokio::main]
+async fn main() {
+    let pool = agribridge_storage::connect_from_env()
+        .await
+        .expect("Database connection failed");
+
+    println!("PostgreSQL connected successfully!");
+
+    let state = AppState { pool };
+
+    let app = Router::new()
+        .route("/", get(home))
+        .route("/health", get(health))
+        .route("/api/commodities", get(list_commodities))
+        .route("/api/markets", get(list_markets))
+        .route("/api/prices", get(list_prices))
+        .layer(CorsLayer::permissive())
+        .with_state(state);
+
+    let address = SocketAddr::from(([127, 0, 0, 1], 3000));
+
+    println!("AgriBridge Backend API running!");
+    println!("Health: http://127.0.0.1:3000/health");
+    println!("Commodities: http://127.0.0.1:3000/api/commodities");
+    println!("Markets: http://127.0.0.1:3000/api/markets");
+    println!("Prices: http://127.0.0.1:3000/api/prices");
+
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .expect("Failed to bind address");
+
+    axum::serve(listener, app)
+        .await
+        .expect("Server failed");
+}
