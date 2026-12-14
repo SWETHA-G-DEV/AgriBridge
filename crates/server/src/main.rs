@@ -12,6 +12,7 @@ use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
 
 mod auth;
+mod demands;
 mod listings;
 mod prices;
 
@@ -166,6 +167,10 @@ fn create_app(state: AppState) -> Router {
         .route(
             "/api/listings",
             get(listings::list_listings).post(listings::create_listing),
+        )
+        .route(
+            "/api/demands",
+            get(demands::list_demands).post(demands::create_demand),
         )
         .with_state(state)
         .layer(cors)
