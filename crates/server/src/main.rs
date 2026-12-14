@@ -1,6 +1,5 @@
 #![forbid(unsafe_code)]
 
-use agribridge_services::price_service;
 use axum::{
     Json, Router,
     extract::State,
@@ -11,6 +10,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::net::SocketAddr;
 use tower_http::cors::{Any, CorsLayer};
+
+mod prices;
 
 #[derive(Clone)]
 struct AppState {
@@ -142,48 +143,6 @@ async fn list_markets(
     })))
 }
 
-async fn list_prices(
-    State(state): State<AppState>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
-    let observations = price_service::get_all_prices(&state.pool)
-        .await
-        .map_err(|error| {
-            eprintln!("Price query failed: {error}");
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"success": false, "message": "Could not fetch prices"})),
-            )
-        })?;
-
-    let prices: Vec<Value> = observations
-        .into_iter()
-        .map(|p| {
-            json!({
-                "market_name_en": p.market_name_en,
-                "market_name_ta": p.market_name_ta,
-                "commodity_name_en": p.commodity_name_en,
-                "commodity_name_ta": p.commodity_name_ta,
-                "grade": p.grade,
-                "price_date": p.price_date,
-                "min_price": paise_to_rupees(p.min_paise),
-                "modal_price": paise_to_rupees(p.modal_paise),
-                "max_price": paise_to_rupees(p.max_paise),
-                "currency": "INR",
-                "source": p.source,
-                "status": p.status
-            })
-        })
-        .collect();
-
-    let count = prices.len();
-
-    Ok(Json(json!({
-        "success": true,
-        "count": count,
-        "prices": prices
-    })))
-}
-
 fn create_app(state: AppState) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -201,7 +160,7 @@ fn create_app(state: AppState) -> Router {
         .route("/health", get(health))
         .route("/api/commodities", get(list_commodities))
         .route("/api/markets", get(list_markets))
-        .route("/api/prices", get(list_prices))
+        .route("/api/prices", get(prices::list_prices))
         .with_state(state)
         .layer(cors)
 }
