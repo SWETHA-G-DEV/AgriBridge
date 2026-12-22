@@ -3,3 +3,9 @@
 .env.*
 !.env.example
 *.swp
+
+*.zip
+*.bak
+server.log
+target/
+.env

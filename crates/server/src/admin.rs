@@ -139,3 +139,100 @@ pub async fn set_price_status(
         )),
     }
 }
+
+#[derive(Debug, Deserialize)]
+pub struct CreatePrice {
+    pub market: String,
+    pub commodity: String,
+    pub price: f64,
+}
+
+pub async fn create_price(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CreatePrice>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let user = current_user(&state.pool, &headers).await?;
+    require_role(&user, "admin")?;
+
+    let market = body.market.trim();
+    let commodity = body.commodity.trim();
+    if market.is_empty() || commodity.is_empty() {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "market and commodity are required",
+        ));
+    }
+    if !(body.price.is_finite() && body.price > 0.0 && body.price <= 1_000_000.0) {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "price must be a positive number (rupees per kg)",
+        ));
+    }
+    let paise = (body.price * 100.0).round() as i64;
+
+    let updated = sqlx::query_scalar::<_, String>(
+        "UPDATE price_observations p
+         SET min_paise = $3::int8, modal_paise = $3::int8, max_paise = $3::int8,
+             status = 'approved'
+         FROM markets m, commodities c
+         WHERE p.market_id = m.id AND p.commodity_id = c.id
+           AND (lower(m.name_en) = lower($1::text)
+                OR lower(m.name_en) = lower($1::text) || ' market')
+           AND lower(c.name_en) = lower($2::text)
+           AND p.source = 'ADMIN' AND p.grade = 'FAQ'
+           AND p.price_date = CURRENT_DATE
+         RETURNING p.id::text",
+    )
+    .bind(market)
+    .bind(commodity)
+    .bind(paise)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(db_error)?;
+
+    if let Some(id) = updated {
+        return Ok((
+            StatusCode::CREATED,
+            Json(json!({
+                "success": true,
+                "id": id,
+                "status": "approved",
+                "message": "Price updated"
+            })),
+        ));
+    }
+
+    let created = sqlx::query_scalar::<_, String>(
+        "INSERT INTO price_observations
+            (market_id, commodity_id, grade, price_date, min_paise, modal_paise, max_paise, source, status)
+         SELECT m.id, c.id, 'FAQ', CURRENT_DATE, $3::int8, $3::int8, $3::int8, 'ADMIN', 'approved'
+         FROM markets m, commodities c
+         WHERE (lower(m.name_en) = lower($1::text)
+                OR lower(m.name_en) = lower($1::text) || ' market')
+           AND lower(c.name_en) = lower($2::text)
+         RETURNING id::text",
+    )
+    .bind(market)
+    .bind(commodity)
+    .bind(paise)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(db_error)?;
+
+    match created {
+        Some(id) => Ok((
+            StatusCode::CREATED,
+            Json(json!({
+                "success": true,
+                "id": id,
+                "status": "approved",
+                "message": "Price saved"
+            })),
+        )),
+        None => Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "Unknown market or commodity",
+        )),
+    }
+}
