@@ -292,5 +292,5 @@ window.addEventListener("DOMContentLoaded", () => {
       out.textContent = err.message;
     }
   });
-  document.getElementById("admin").prepend(box);
+  box.className = "form-card"; document.getElementById("adminForm").before(box);
 });
