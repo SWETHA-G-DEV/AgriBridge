@@ -1,8 +1,6 @@
 const API = "";
-const BUYER_ID = "b0000000-0000-4000-8000-000000000002";
-
 function buyerHeaders() {
-  return { "Content-Type": "application/json", "X-User-Id": BUYER_ID };
+  return agriHeaders("buyer");
 }
 
 function ensureInterestPanel() {
@@ -179,6 +177,7 @@ function showFarmerMatches(demandId, matches) {
     const price = m.asking_price ? "\u20B9" + m.asking_price + "/kg" : "price not set";
     line2.textContent =
       m.quantity_kg + " kg available  |  Asking: " + price + "  |  Harvest: " + m.harvest_date;
+    if (m.transport_mode) card.appendChild(makeEl("div", "Transport: " + (m.transport_mode === "farmer_delivers" ? "Farmer delivers" : "Buyer pickup") + (m.vehicle_type ? " | " + m.vehicle_type : "") + (m.transport_cost != null ? " | \u20B9" + m.transport_cost : "")));
     card.appendChild(line1);
     card.appendChild(line2);
     addInterestBtnBuyer(card, m.listing_id, demandId);
@@ -223,13 +222,48 @@ document.addEventListener("submit", async (e) => {
 
     const mr = await fetch(
       API + "/api/matches/demand?demand_id=" + encodeURIComponent(data.id),
-      { headers: { "X-User-Id": BUYER_ID } }
+      { headers: buyerHeaders() }
     );
     const md = await mr.json();
     if (mr.ok) showFarmerMatches(data.id, md.matches || []);
   } catch (err) {
-    msg.textContent = "Cannot reach backend. Is the server running?";
+    msg.textContent = err.message || "Cannot reach backend. Is the server running?";
   }
 }, true);
 
-window.addEventListener("DOMContentLoaded", loadInterests);
+let buyerPreviousInterestIds = new Set();
+let buyerFirstInterestLoad = true;
+
+async function refreshBuyerInterests() {
+  try {
+    const r = await fetch(API + "/api/interests", {
+      headers: buyerHeaders()
+    });
+    if (!r.ok) return;
+
+    const d = await r.json();
+    const items = d.interests || [];
+
+    if (!buyerFirstInterestLoad) {
+      const newItems = items.filter(
+        (it) => !buyerPreviousInterestIds.has(it.id)
+      );
+
+      if (newItems.length > 0) {
+        alert("AgriBridge: New farmer interest received!");
+      }
+    }
+
+    buyerPreviousInterestIds = new Set(items.map((it) => it.id));
+    buyerFirstInterestLoad = false;
+
+    await loadInterests();
+  } catch (err) {
+    console.error("Buyer interest refresh failed:", err);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  refreshBuyerInterests();
+  setInterval(refreshBuyerInterests, 5000);
+});

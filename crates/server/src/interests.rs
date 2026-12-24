@@ -50,8 +50,12 @@ pub async fn create_interest(
         ));
     }
 
-    let pair = sqlx::query_as::<_, (String, String)>(
-        "SELECT l.farmer_id::text, d.buyer_id::text
+    let pair = sqlx::query_as::<_, (String, String, bool, bool)>(
+        "SELECT
+            l.farmer_id::text,
+            d.buyer_id::text,
+            (l.quantity_kg >= d.qty_min_kg),
+            (d.needed_by >= l.harvest_date)
          FROM listings l
          JOIN demands d ON d.commodity_id = l.commodity_id
          WHERE l.id = $1::uuid AND d.id = $2::uuid
@@ -63,12 +67,26 @@ pub async fn create_interest(
     .await
     .map_err(db_error)?;
 
-    let Some((farmer_id, buyer_id)) = pair else {
+    let Some((farmer_id, buyer_id, quantity_ok, date_ok)) = pair else {
         return Err(api_error(
             StatusCode::BAD_REQUEST,
-            "Listing and demand must be open and for the same commodity",
+            "Listing and demand must be open and for the same crop",
         ));
     };
+
+    if !quantity_ok {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "Farmer quantity is below the buyer's minimum requirement",
+        ));
+    }
+
+    if !date_ok {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "Farmer harvest date is after the buyer's required date",
+        ));
+    }
 
     let owner = if user.role == "farmer" {
         &farmer_id

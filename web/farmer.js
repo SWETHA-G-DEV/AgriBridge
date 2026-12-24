@@ -1,8 +1,6 @@
 const API_URL = "";
-const FARMER_ID = "f0000000-0000-4000-8000-000000000001";
-
 function farmerHeaders() {
-  return { "Content-Type": "application/json", "X-User-Id": FARMER_ID };
+  return agriHeaders("farmer");
 }
 
 function ensureFarmerPanel() {
@@ -207,6 +205,9 @@ document.addEventListener("submit", async (e) => {
     harvest_date: f.date || new Date().toISOString().slice(0, 10)
   };
   if (f.price) body.asking_price = Number(f.price);
+  if (f.transport_mode) body.transport_mode = f.transport_mode;
+  if (f.vehicle_type) body.vehicle_type = f.vehicle_type;
+  if (f.transport_cost) body.transport_cost = Number(f.transport_cost);
 
   try {
     const r = await fetch(API_URL + "/api/listings", {
@@ -224,13 +225,48 @@ document.addEventListener("submit", async (e) => {
 
     const mr = await fetch(
       API_URL + "/api/matches/listing?listing_id=" + encodeURIComponent(data.id),
-      { headers: { "X-User-Id": FARMER_ID } }
+      { headers: farmerHeaders() }
     );
     const md = await mr.json();
     if (mr.ok) showMatches(data.id, md.matches || []);
   } catch (err) {
-    msg.textContent = "Cannot reach backend. Is the server running?";
+    msg.textContent = err.message || "Cannot reach backend. Is the server running?";
   }
 }, true);
 
-window.addEventListener("DOMContentLoaded", loadFarmerInterests);
+let farmerPreviousInterestIds = new Set();
+let farmerFirstInterestLoad = true;
+
+async function refreshFarmerInterests() {
+  try {
+    const r = await fetch(API_URL + "/api/interests", {
+      headers: farmerHeaders()
+    });
+    if (!r.ok) return;
+
+    const d = await r.json();
+    const items = d.interests || [];
+
+    if (!farmerFirstInterestLoad) {
+      const newItems = items.filter(
+        (it) => !farmerPreviousInterestIds.has(it.id)
+      );
+
+      if (newItems.length > 0) {
+        alert("AgriBridge: New buyer interest received!");
+      }
+    }
+
+    farmerPreviousInterestIds = new Set(items.map((it) => it.id));
+    farmerFirstInterestLoad = false;
+
+    await loadFarmerInterests();
+  } catch (err) {
+    console.error("Farmer interest refresh failed:", err);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  refreshFarmerInterests();
+  setInterval(refreshFarmerInterests, 5000);
+});

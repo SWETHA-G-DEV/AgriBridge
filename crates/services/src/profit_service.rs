@@ -161,7 +161,7 @@ mod tests {
             .await
             .expect("Failed to fetch Tomato prices");
 
-        assert_eq!(markets.len(), 2);
+        assert_eq!(markets.len(), 3);
 
         let best = best_market(&markets).unwrap();
 
@@ -169,9 +169,9 @@ mod tests {
         println!("Best Price: Rs.{} per kg", best.price_per_kg);
         println!("Gross amount for 100 kg: Rs.{}", best.gross_amount());
 
-        assert_eq!(best.market_name, "Attur Market");
-        assert_eq!(best.price_per_kg, 27.0);
-        assert_eq!(best.gross_amount(), 2700.0);
+        assert_eq!(best.market_name, "Rasipuram Market");
+        assert_eq!(best.price_per_kg, 29.0);
+        assert_eq!(best.gross_amount(), 2900.0);
 
         for market in &markets {
             println!(

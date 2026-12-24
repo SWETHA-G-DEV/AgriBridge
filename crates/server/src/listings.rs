@@ -21,6 +21,9 @@ pub struct CreateListing {
     pub harvest_date: String,
     /// Optional asking price in rupees per kg
     pub asking_price: Option<f64>,
+    pub transport_mode: Option<String>,
+    pub vehicle_type: Option<String>,
+    pub transport_cost: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -68,8 +71,8 @@ pub async fn create_listing(
 
     let result = sqlx::query_scalar::<_, String>(
         "INSERT INTO listings
-            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise)
-         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8
+            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise, transport_mode, vehicle_type, transport_paise)
+         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8, $7::text, $8::text, $9::int8
          FROM commodities c
          WHERE lower(c.name_en) = lower($2::text)
          RETURNING id::text",
@@ -80,6 +83,9 @@ pub async fn create_listing(
     .bind(village)
     .bind(harvest_date)
     .bind(asking_paise)
+    .bind(body.transport_mode.as_deref())
+    .bind(body.vehicle_type.as_deref())
+    .bind(body.transport_cost.map(|c| (c * 100.0).round() as i64))
     .fetch_optional(&state.pool)
     .await;
 
@@ -128,6 +134,9 @@ type ListingRow = (
     Option<i64>,
     String,
     String,
+    Option<String>,
+    Option<String>,
+    Option<i64>,
 );
 
 pub async fn list_listings(
@@ -153,7 +162,10 @@ pub async fn list_listings(
             l.harvest_date::text,
             l.asking_paise,
             l.status,
-            u.name
+            u.name,
+            l.transport_mode,
+            l.vehicle_type,
+            l.transport_paise
          FROM listings l
          JOIN commodities c ON c.id = l.commodity_id
          JOIN users u ON u.id = l.farmer_id
@@ -176,7 +188,7 @@ pub async fn list_listings(
     let listings: Vec<Value> = rows
         .into_iter()
         .map(
-            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer)| {
+            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer, mode, vehicle, transport)| {
                 json!({
                     "id": id,
                     "commodity_name_en": name_en,
@@ -186,7 +198,10 @@ pub async fn list_listings(
                     "harvest_date": harvest_date,
                     "asking_price": asking.map(paise_to_rupees),
                     "status": status,
-                    "farmer_name": farmer
+                    "farmer_name": farmer,
+                    "transport_mode": mode,
+                    "vehicle_type": vehicle,
+                    "transport_cost": transport.map(paise_to_rupees)
                 })
             },
         )

@@ -14,6 +14,7 @@ use tower_http::services::ServeDir;
 
 mod admin;
 mod auth;
+mod auth_routes;
 mod demands;
 mod interests;
 mod listings;
@@ -165,6 +166,12 @@ fn create_app(state: AppState) -> Router {
         .allow_headers(Any);
 
     Router::new()
+        .route(
+            "/api/auth/register",
+            axum::routing::post(auth_routes::register),
+        )
+        .route("/api/auth/login", axum::routing::post(auth_routes::login))
+        .route("/api/auth/logout", axum::routing::post(auth_routes::logout))
         .route("/api", get(home))
         .route("/health", get(health))
         .route("/api/commodities", get(list_commodities))
@@ -187,7 +194,10 @@ fn create_app(state: AppState) -> Router {
         )
         .route("/api/interests/contact", get(interests::contact))
         .route("/api/admin/prices/pending", get(admin::pending_prices))
-        .route("/api/admin/prices", axum::routing::post(admin::create_price))
+        .route(
+            "/api/admin/prices",
+            axum::routing::post(admin::create_price),
+        )
         .route(
             "/api/admin/prices/status",
             axum::routing::post(admin::set_price_status),
@@ -201,7 +211,9 @@ fn create_app(state: AppState) -> Router {
             get(demands::list_demands).post(demands::create_demand),
         )
         .with_state(state)
-        .fallback_service(ServeDir::new(std::env::var("FRONTEND_DIR").unwrap_or_else(|_| "web".to_string())))
+        .fallback_service(ServeDir::new(
+            std::env::var("FRONTEND_DIR").unwrap_or_else(|_| "web".to_string()),
+        ))
         .layer(cors)
 }
 
@@ -221,7 +233,10 @@ async fn main() {
     let state = AppState { pool };
     let app = create_app(state);
 
-    let addr: SocketAddr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".to_string()).parse().expect("BIND_ADDR must look like 127.0.0.1:3000");
+    let addr: SocketAddr = std::env::var("BIND_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:3000".to_string())
+        .parse()
+        .expect("BIND_ADDR must look like 127.0.0.1:3000");
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await

@@ -73,7 +73,8 @@ pub async fn matches_for_listing(
          WHERE l.id = $1::uuid
            AND l.farmer_id = $2::uuid
            AND l.status = 'open'
-           AND l.quantity_kg >= d.qty_min_kg",
+           AND l.quantity_kg >= d.qty_min_kg
+           AND d.needed_by >= l.harvest_date",
     )
     .bind(param.listing_id.trim())
     .bind(&user.id)
@@ -129,6 +130,9 @@ type ListingMatchRow = (
     i32,
     i32,
     Option<i64>,
+    Option<String>,
+    Option<String>,
+    Option<i64>,
 );
 
 /// Buyer: which farmer listings fit my demand?
@@ -151,14 +155,18 @@ pub async fn matches_for_demand(
             (d.needed_by - l.harvest_date)::int4,
             d.qty_min_kg,
             d.qty_max_kg,
-            d.offer_paise
+            d.offer_paise,
+            l.transport_mode,
+            l.vehicle_type,
+            l.transport_paise
          FROM demands d
          JOIN listings l ON l.commodity_id = d.commodity_id AND l.status = 'open'
          JOIN users u ON u.id = l.farmer_id
          WHERE d.id = $1::uuid
            AND d.buyer_id = $2::uuid
            AND d.status = 'open'
-           AND l.quantity_kg >= d.qty_min_kg",
+           AND l.quantity_kg >= d.qty_min_kg
+           AND d.needed_by >= l.harvest_date",
     )
     .bind(param.demand_id.trim())
     .bind(&user.id)
@@ -169,7 +177,7 @@ pub async fn matches_for_demand(
     let mut scored: Vec<(u32, Value)> = rows
         .into_iter()
         .map(
-            |(id, farmer, village, quantity, asking, harvest, slack, qty_min, qty_max, offer)| {
+            |(id, farmer, village, quantity, asking, harvest, slack, qty_min, qty_max, offer, mode, vehicle, cost)| {
                 let s = score(quantity, qty_min, qty_max, asking, offer, slack);
                 (
                     s.total(),
@@ -180,6 +188,9 @@ pub async fn matches_for_demand(
                         "quantity_kg": quantity,
                         "asking_price": asking.map(paise_to_rupees),
                         "harvest_date": harvest,
+                        "transport_mode": mode,
+                        "vehicle_type": vehicle,
+                        "transport_cost": cost.map(paise_to_rupees),
                         "score": s.total(),
                         "score_breakdown": {
                             "price": s.price,
