@@ -267,3 +267,9 @@ window.addEventListener("DOMContentLoaded", () => {
   refreshBuyerInterests();
   setInterval(refreshBuyerInterests, 5000);
 });
+
+function makeEl(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
