@@ -2,7 +2,7 @@
 const ADMIN_ID = "a0000000-0000-4000-8000-000000000003";
 
 function adminHeaders() {
-  return { "Content-Type": "application/json", "X-User-Id": ADMIN_ID };
+  return agriHeaders("admin");
 }
 
 async function loadMarketPrices() {
@@ -89,7 +89,7 @@ async function setPriceStatus(id, status, note) {
     await loadPendingPrices();
     await loadMarketPrices();
   } catch (err) {
-    note.textContent = "Cannot reach backend. Is the server running?";
+    note.textContent = err.message;
   }
 }
 
@@ -133,7 +133,7 @@ async function loadPendingPrices() {
       list.appendChild(card);
     });
   } catch (err) {
-    list.textContent = "Cannot reach backend. Is the server running?";
+    list.textContent = err.message;
   }
 }
 
@@ -168,7 +168,7 @@ document.addEventListener("submit", async (e) => {
       msg.textContent = "Error: " + (d.message || r.status);
     }
   } catch (err) {
-    msg.textContent = "Cannot reach backend. Is the server running?";
+    msg.textContent = err.message;
   }
 }, true);
 
@@ -277,3 +277,20 @@ document.addEventListener("submit", async (e) => {
     run();
   });
 })();
+window.addEventListener("DOMContentLoaded", () => {
+  const box = document.createElement("form");
+  box.innerHTML = '<input name="phone" placeholder="Admin phone" required> <input name="password" type="password" placeholder="Password" required> <button>Admin login</button> <span></span>';
+  box.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = box.querySelector("span");
+    try {
+      await agriLogin(box.phone.value, box.password.value, "admin");
+      box.password.value = "";
+      out.textContent = "Logged in.";
+      loadPendingPrices();
+    } catch (err) {
+      out.textContent = err.message;
+    }
+  });
+  document.getElementById("admin").prepend(box);
+});
