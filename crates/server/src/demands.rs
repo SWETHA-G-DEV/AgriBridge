@@ -57,14 +57,27 @@ pub async fn create_demand(
         ));
     }
 
-    let needed_from = body.needed_from.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    let needed_from = body
+        .needed_from
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty());
     if needed_from.is_some_and(|from| from > needed_by) {
-        return Err(api_error(StatusCode::BAD_REQUEST, "From date must not be after To date"));
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "From date must not be after To date",
+        ));
     }
     let lat = body.lat.filter(|v| v.abs() <= 90.0);
     let lon = body.lon.filter(|v| v.abs() <= 180.0);
-    if body.radius_km.is_some_and(|r| !(1..=500).contains(&r) || lat.is_none() || lon.is_none()) {
-        return Err(api_error(StatusCode::BAD_REQUEST, "Radius needs your location and must be 1 to 500 km"));
+    if body
+        .radius_km
+        .is_some_and(|r| !(1..=500).contains(&r) || lat.is_none() || lon.is_none())
+    {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "Radius needs your location and must be 1 to 500 km",
+        ));
     }
 
     let offer_paise: Option<i64> = match body.offer_price {

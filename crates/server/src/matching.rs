@@ -189,7 +189,23 @@ pub async fn matches_for_demand(
     let mut scored: Vec<(u32, Value)> = rows
         .into_iter()
         .map(
-            |(id, farmer, village, quantity, asking, harvest, slack, qty_min, qty_max, offer, mode, vehicle, cost, variety, grade)| {
+            |(
+                id,
+                farmer,
+                village,
+                quantity,
+                asking,
+                harvest,
+                slack,
+                qty_min,
+                qty_max,
+                offer,
+                mode,
+                vehicle,
+                cost,
+                variety,
+                grade,
+            )| {
                 let s = score(quantity, qty_min, qty_max, asking, offer, slack);
                 (
                     s.total(),

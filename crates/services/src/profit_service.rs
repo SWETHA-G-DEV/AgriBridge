@@ -64,13 +64,10 @@ pub async fn get_crop_market_prices(
         return Ok(Vec::new());
     }
 
-    let mut latest_by_market =
-        std::collections::HashMap::<String, (String, i64)>::new();
+    let mut latest_by_market = std::collections::HashMap::<String, (String, i64)>::new();
 
     for price in prices {
-        if !price.commodity_name_en.eq_ignore_ascii_case(crop_name)
-            || price.status != "approved"
-        {
+        if !price.commodity_name_en.eq_ignore_ascii_case(crop_name) || price.status != "approved" {
             continue;
         }
 
@@ -82,10 +79,7 @@ pub async fn get_crop_market_prices(
             .unwrap_or(true);
 
         if replace {
-            latest_by_market.insert(
-                market_key,
-                (price.price_date, price.modal_paise),
-            );
+            latest_by_market.insert(market_key, (price.price_date, price.modal_paise));
         }
     }
 

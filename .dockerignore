@@ -1,0 +1,10 @@
+.git
+target
+.env
+.env.*
+!.env.example
+*.backup
+*.bak
+*.swp
+*.zip
+server.log

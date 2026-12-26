@@ -60,10 +60,23 @@ pub async fn create_listing(
         ));
     }
 
-    let variety = body.variety.as_deref().map(str::trim).filter(|v| !v.is_empty());
-    let grade = body.grade.as_deref().map(str::trim).filter(|v| !v.is_empty());
-    if variety.is_some_and(|v| v.chars().count() > 60) || grade.is_some_and(|g| !["A", "B", "C"].contains(&g)) {
-        return Err(api_error(StatusCode::BAD_REQUEST, "variety max 60 letters; grade must be A, B or C"));
+    let variety = body
+        .variety
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty());
+    let grade = body
+        .grade
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty());
+    if variety.is_some_and(|v| v.chars().count() > 60)
+        || grade.is_some_and(|g| !["A", "B", "C"].contains(&g))
+    {
+        return Err(api_error(
+            StatusCode::BAD_REQUEST,
+            "variety max 60 letters; grade must be A, B or C",
+        ));
     }
 
     let asking_paise: Option<i64> = match body.asking_price {
@@ -206,7 +219,22 @@ pub async fn list_listings(
     let listings: Vec<Value> = rows
         .into_iter()
         .map(
-            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer, mode, vehicle, transport, variety, grade)| {
+            |(
+                id,
+                name_en,
+                name_ta,
+                quantity_kg,
+                village,
+                harvest_date,
+                asking,
+                status,
+                farmer,
+                mode,
+                vehicle,
+                transport,
+                variety,
+                grade,
+            )| {
                 json!({
                     "id": id,
                     "commodity_name_en": name_en,

@@ -275,14 +275,16 @@ async fn main() {
     let state = AppState { pool };
     let app = create_app(state);
 
+    let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
+
     let addr: SocketAddr = std::env::var("BIND_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:3000".to_string())
+        .unwrap_or_else(|_| format!("0.0.0.0:{port}"))
         .parse()
-        .expect("BIND_ADDR must look like 127.0.0.1:3000");
+        .expect("Invalid BIND_ADDR or PORT");
 
     let listener = tokio::net::TcpListener::bind(addr)
         .await
-        .expect("Failed to bind server to port 3000");
+        .expect("Failed to bind server");
 
     println!("AgriBridge Backend API running!");
     println!("Health: http://127.0.0.1:3000/health");
