@@ -18,6 +18,7 @@ async function loadMarketPrices() {
       a.market_name_en.localeCompare(b.market_name_en)
     );
 
+    showTrend(data.prices);
     tbody.innerHTML = "";
     rows.forEach((p) => {
       const tr = document.createElement("tr");
@@ -295,3 +296,49 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   box.className = "form-card"; document.getElementById("adminForm").before(box);
 });
+
+// FR-05: 7 / 30 naal average price
+function showTrend(prices) {
+  const table = document.getElementById("marketRows").closest("table");
+  let box = document.getElementById("priceTrend");
+  if (!box) {
+    box = document.createElement("table");
+    box.id = "priceTrend";
+    box.className = table.className;
+    box.style.marginTop = "20px";
+    table.after(box);
+    document.getElementById("languageSelect").addEventListener("change", loadMarketPrices);
+  }
+  const ta = localStorage.getItem("agriLanguage") === "ta";
+  const groups = {};
+  prices.forEach((p) => {
+    const key = p.commodity_name_en + "|" + p.market_name_en + "|" + p.grade;
+    (groups[key] = groups[key] || []).push(p);
+  });
+  const average = (list, days) => {
+    const recent = list.filter((p) => Date.now() - Date.parse(p.price_date) < days * 86400000);
+    if (!recent.length) return "-";
+    const sum = recent.reduce((total, p) => total + Number(p.modal_price), 0);
+    return "\u20B9" + (sum / recent.length).toFixed(2) + " (" + recent.length + ")";
+  };
+  const row = (values, tag) => {
+    const tr = box.insertRow();
+    values.forEach((v) => {
+      const cell = document.createElement(tag);
+      cell.textContent = v;
+      tr.appendChild(cell);
+    });
+  };
+  box.innerHTML = "";
+  row(ta ? ["பயிர்", "சந்தை", "7 நாள் சராசரி", "30 நாள் சராசரி"]
+         : ["Crop", "Market", "7-day average", "30-day average"], "th");
+  Object.keys(groups).sort().forEach((key) => {
+    const list = groups[key];
+    row([
+      ta ? list[0].commodity_name_ta : list[0].commodity_name_en,
+      ta ? list[0].market_name_ta : list[0].market_name_en,
+      average(list, 7),
+      average(list, 30)
+    ], "td");
+  });
+}
