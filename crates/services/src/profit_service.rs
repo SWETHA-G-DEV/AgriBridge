@@ -64,12 +64,36 @@ pub async fn get_crop_market_prices(
         return Ok(Vec::new());
     }
 
-    let markets = prices
+    let mut latest_by_market =
+        std::collections::HashMap::<String, (String, i64)>::new();
+
+    for price in prices {
+        if !price.commodity_name_en.eq_ignore_ascii_case(crop_name)
+            || price.status != "approved"
+        {
+            continue;
+        }
+
+        let market_key = price.market_name_en.clone();
+
+        let replace = latest_by_market
+            .get(&market_key)
+            .map(|(date, _)| price.price_date > *date)
+            .unwrap_or(true);
+
+        if replace {
+            latest_by_market.insert(
+                market_key,
+                (price.price_date, price.modal_paise),
+            );
+        }
+    }
+
+    let mut markets: Vec<MarketProfit> = latest_by_market
         .into_iter()
-        .filter(|price| price.commodity_name_en.eq_ignore_ascii_case(crop_name))
-        .map(|price| MarketProfit {
-            market_name: price.market_name_en,
-            price_per_kg: price.modal_paise as f64 / 100.0,
+        .map(|(market_name, (_, modal_paise))| MarketProfit {
+            market_name,
+            price_per_kg: modal_paise as f64 / 100.0,
             quantity_kg,
             transport_cost: 0.0,
             loading_cost: 0.0,
@@ -77,6 +101,8 @@ pub async fn get_crop_market_prices(
             other_expenses: 0.0,
         })
         .collect();
+
+    markets.sort_by(|a, b| a.market_name.cmp(&b.market_name));
 
     Ok(markets)
 }
