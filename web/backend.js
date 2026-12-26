@@ -176,7 +176,8 @@ function showFarmerMatches(demandId, matches) {
     const line2 = document.createElement("div");
     const price = m.asking_price ? "\u20B9" + m.asking_price + "/kg" : "price not set";
     line2.textContent =
-      m.quantity_kg + " kg available  |  Asking: " + price + "  |  Harvest: " + m.harvest_date;
+      m.quantity_kg + " kg available  |  Asking: " + price + "  |  Harvest: " + m.harvest_date +
+      (m.variety ? "  |  Variety: " + m.variety : "") + (m.grade ? "  |  Grade: " + m.grade : "");
     if (m.transport_mode) card.appendChild(makeEl("div", "Transport: " + (m.transport_mode === "farmer_delivers" ? "Farmer delivers" : "Buyer pickup") + (m.vehicle_type ? " | " + m.vehicle_type : "") + (m.transport_cost != null ? " | \u20B9" + m.transport_cost : "")));
     card.appendChild(line1);
     card.appendChild(line2);

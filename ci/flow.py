@@ -29,12 +29,15 @@ other = user("X", "9000000013", "buyer")
 soon = lambda days: (date.today() + timedelta(days=days)).isoformat()
 
 listing = call(201, "POST", "/listings", {"commodity": "Tomato", "quantity_kg": 100,
-    "village": "V", "harvest_date": soon(2), "asking_price": 25}, farmer)["id"]
+    "village": "V", "harvest_date": soon(2), "asking_price": 25, "variety": "Country", "grade": "A"}, farmer)["id"]
 demand = call(201, "POST", "/demands", {"commodity": "Tomato", "qty_min_kg": 50,
     "qty_max_kg": 150, "needed_by": soon(4), "offer_price": 27}, buyer)["id"]
 
 assert call(200, "GET", "/matches/listing?listing_id=" + listing, token=farmer)["count"] == 1
 assert call(200, "GET", "/matches/demand?demand_id=" + demand, token=buyer)["count"] == 1
+
+m = call(200, "GET", "/matches/demand?demand_id=" + demand, token=buyer)["matches"][0]
+assert (m["variety"], m["grade"]) == ("Country", "A"), m
 
 interest = call(201, "POST", "/interests", {"listing_id": listing, "demand_id": demand}, buyer)["id"]
 q = "?interest_id=" + interest

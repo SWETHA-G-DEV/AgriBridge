@@ -24,6 +24,8 @@ pub struct CreateListing {
     pub transport_mode: Option<String>,
     pub vehicle_type: Option<String>,
     pub transport_cost: Option<f64>,
+    pub variety: Option<String>,
+    pub grade: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,6 +58,12 @@ pub async fn create_listing(
         ));
     }
 
+    let variety = body.variety.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    let grade = body.grade.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    if variety.is_some_and(|v| v.chars().count() > 60) || grade.is_some_and(|g| !["A", "B", "C"].contains(&g)) {
+        return Err(api_error(StatusCode::BAD_REQUEST, "variety max 60 letters; grade must be A, B or C"));
+    }
+
     let asking_paise: Option<i64> = match body.asking_price {
         None => None,
         Some(price) if price.is_finite() && price > 0.0 && price <= 1_000_000.0 => {
@@ -71,8 +79,8 @@ pub async fn create_listing(
 
     let result = sqlx::query_scalar::<_, String>(
         "INSERT INTO listings
-            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise, transport_mode, vehicle_type, transport_paise)
-         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8, $7::text, $8::text, $9::int8
+            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise, transport_mode, vehicle_type, transport_paise, variety, grade)
+         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8, $7::text, $8::text, $9::int8, $10::text, $11::text
          FROM commodities c
          WHERE lower(c.name_en) = lower($2::text)
          RETURNING id::text",
@@ -86,6 +94,8 @@ pub async fn create_listing(
     .bind(body.transport_mode.as_deref())
     .bind(body.vehicle_type.as_deref())
     .bind(body.transport_cost.map(|c| (c * 100.0).round() as i64))
+    .bind(variety)
+    .bind(grade)
     .fetch_optional(&state.pool)
     .await;
 
@@ -137,6 +147,8 @@ type ListingRow = (
     Option<String>,
     Option<String>,
     Option<i64>,
+    Option<String>,
+    Option<String>,
 );
 
 pub async fn list_listings(
@@ -165,7 +177,9 @@ pub async fn list_listings(
             u.name,
             l.transport_mode,
             l.vehicle_type,
-            l.transport_paise
+            l.transport_paise,
+            l.variety,
+            l.grade
          FROM listings l
          JOIN commodities c ON c.id = l.commodity_id
          JOIN users u ON u.id = l.farmer_id
@@ -188,7 +202,7 @@ pub async fn list_listings(
     let listings: Vec<Value> = rows
         .into_iter()
         .map(
-            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer, mode, vehicle, transport)| {
+            |(id, name_en, name_ta, quantity_kg, village, harvest_date, asking, status, farmer, mode, vehicle, transport, variety, grade)| {
                 json!({
                     "id": id,
                     "commodity_name_en": name_en,
@@ -199,6 +213,8 @@ pub async fn list_listings(
                     "asking_price": asking.map(paise_to_rupees),
                     "status": status,
                     "farmer_name": farmer,
+                    "variety": variety,
+                    "grade": grade,
                     "transport_mode": mode,
                     "vehicle_type": vehicle,
                     "transport_cost": transport.map(paise_to_rupees)

@@ -133,6 +133,8 @@ type ListingMatchRow = (
     Option<String>,
     Option<String>,
     Option<i64>,
+    Option<String>,
+    Option<String>,
 );
 
 /// Buyer: which farmer listings fit my demand?
@@ -158,7 +160,9 @@ pub async fn matches_for_demand(
             d.offer_paise,
             l.transport_mode,
             l.vehicle_type,
-            l.transport_paise
+            l.transport_paise,
+            l.variety,
+            l.grade
          FROM demands d
          JOIN listings l ON l.commodity_id = d.commodity_id AND l.status = 'open'
          JOIN users u ON u.id = l.farmer_id
@@ -177,13 +181,15 @@ pub async fn matches_for_demand(
     let mut scored: Vec<(u32, Value)> = rows
         .into_iter()
         .map(
-            |(id, farmer, village, quantity, asking, harvest, slack, qty_min, qty_max, offer, mode, vehicle, cost)| {
+            |(id, farmer, village, quantity, asking, harvest, slack, qty_min, qty_max, offer, mode, vehicle, cost, variety, grade)| {
                 let s = score(quantity, qty_min, qty_max, asking, offer, slack);
                 (
                     s.total(),
                     json!({
                         "listing_id": id,
                         "farmer_name": farmer,
+                        "variety": variety,
+                        "grade": grade,
                         "village": village,
                         "quantity_kg": quantity,
                         "asking_price": asking.map(paise_to_rupees),

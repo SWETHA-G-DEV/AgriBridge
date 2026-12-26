@@ -1,4 +1,4 @@
-const CACHE = "agribridge-v4";
+const CACHE = "agribridge-v5";
 const SHELL = ["/", "/index.html", "/style.css", "/auth.js", "/script.js", "/backend.js", "/farmer.js", "/prices.js", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 const CACHEABLE_API = ["/api/prices", "/api/markets", "/api/commodities"];
 

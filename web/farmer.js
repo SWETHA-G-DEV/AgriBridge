@@ -200,6 +200,8 @@ document.addEventListener("submit", async (e) => {
     village: f.location,
     harvest_date: f.date || new Date().toISOString().slice(0, 10)
   };
+  if (f.variety) body.variety = f.variety;
+  if (f.grade) body.grade = f.grade;
   if (f.price) body.asking_price = Number(f.price);
   if (f.transport_mode) body.transport_mode = f.transport_mode;
   if (f.vehicle_type) body.vehicle_type = f.vehicle_type;

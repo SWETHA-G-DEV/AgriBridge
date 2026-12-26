@@ -249,6 +249,17 @@ async fn main() {
         return;
     }
 
+    // FR-02: listing variety, grade
+    if let Err(error) = sqlx::query(
+        "ALTER TABLE listings ADD COLUMN IF NOT EXISTS variety text, ADD COLUMN IF NOT EXISTS grade text",
+    )
+    .execute(&pool)
+    .await
+    {
+        eprintln!("Listing columns setup failed: {error}");
+        return;
+    }
+
     let state = AppState { pool };
     let app = create_app(state);
 
