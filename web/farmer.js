@@ -237,6 +237,9 @@ document.addEventListener("submit", async (e) => {
 let farmerPreviousInterestIds = new Set();
 let farmerFirstInterestLoad = true;
 
+// data maarina mattum list reload aagum
+let farmerLastSig = "";
+
 async function refreshFarmerInterests() {
   try {
     const r = await fetch(API_URL + "/api/interests", {
@@ -260,7 +263,7 @@ async function refreshFarmerInterests() {
     farmerPreviousInterestIds = new Set(items.map((it) => it.id));
     farmerFirstInterestLoad = false;
 
-    await loadFarmerInterests();
+    const sig = JSON.stringify(items); if (sig !== farmerLastSig) { await loadFarmerInterests(); farmerLastSig = sig; }
   } catch (err) {
     console.error("Farmer interest refresh failed:", err);
   }
