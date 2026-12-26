@@ -558,3 +558,7 @@ footer {
 .comparison-table .best-label{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:5px 9px;background:#245c3b;color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em}
 .recommendation{border:1px solid #cbdcc7;background:linear-gradient(110deg,#f0f7eb,#fffdf6)}
 .showcase-column img{object-position:center}
+
+/* 7 naalukku mela pazhaiya price */
+#marketRows tr[data-old] td:nth-child(4)::after { content: "Old price: " attr(data-old); display: block; font-size: 0.8em; color: #a33a3a; }
+html[lang="ta"] #marketRows tr[data-old] td:nth-child(4)::after { content: "பழைய விலை: " attr(data-old); }

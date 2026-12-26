@@ -32,6 +32,7 @@ async function loadMarketPrices() {
         td.textContent = v;
         tr.appendChild(td);
       });
+      if (Date.now() - Date.parse(p.price_date) >= 8 * 86400000) tr.dataset.old = p.price_date;
       tbody.appendChild(tr);
     });
 
