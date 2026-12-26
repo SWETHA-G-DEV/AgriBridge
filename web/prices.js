@@ -341,3 +341,56 @@ function showTrend(prices) {
     ], "td");
   });
 }
+
+// Admin CSV import: market,commodity,price
+async function importPriceCsv(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim());
+  if ((lines[0] || "").replace(/\s/g, "").toLowerCase() !== "market,commodity,price") {
+    return "First line must be: market,commodity,price";
+  }
+  let saved = 0;
+  const errors = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    const cells = lines[i].split(",").map((c) => c.trim());
+    const price = Number(cells[2]);
+    if (cells.length !== 3 || !cells[0] || !cells[1] || !(price > 0)) {
+      errors.push("Line " + (i + 1) + ": wrong format");
+      continue;
+    }
+    try {
+      const r = await fetch(PRICES_API + "/api/admin/prices", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ market: cells[0], commodity: cells[1], price: price })
+      });
+      const d = await r.json();
+      if (r.ok) saved++;
+      else errors.push("Line " + (i + 1) + ": " + (d.message || r.status));
+    } catch (err) {
+      errors.push("Line " + (i + 1) + ": " + err.message);
+    }
+  }
+  return ["Saved: " + saved + ", Failed: " + errors.length].concat(errors).join("\n");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const box = document.createElement("div");
+  box.className = "form-card";
+  box.innerHTML = '<h3>CSV price import</h3><p>market,commodity,price</p><input type="file" accept=".csv"> <p style="white-space:pre-line"></p>';
+  const input = box.querySelector("input");
+  const out = box.querySelectorAll("p")[1];
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (confirm("Publish prices from " + file.name + "?")) {
+      input.disabled = true;
+      out.textContent = "Saving...";
+      out.textContent = await importPriceCsv(await file.text());
+      input.disabled = false;
+      await loadMarketPrices();
+    }
+    input.value = "";
+  });
+  document.getElementById("adminForm").after(box);
+});
