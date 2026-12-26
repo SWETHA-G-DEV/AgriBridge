@@ -31,8 +31,12 @@ jobs:
       - name: Farmer buyer flow test
         run: |
           cargo build -p agribridge-server
+          createdb -h 127.0.0.1 -U agribridge_user -T template0 flowtest
+          psql -h 127.0.0.1 -U agribridge_user -d flowtest -v ON_ERROR_STOP=1 -q -c 'CREATE EXTENSION postgis'
+          export DATABASE_URL="${DATABASE_URL%/citest}/flowtest"
           ./target/debug/agribridge-server > server.log 2>&1 &
-          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/health
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/health || { cat server.log; exit 1; }
+          psql -h 127.0.0.1 -U agribridge_user -d flowtest -v ON_ERROR_STOP=1 -q -f ci/seed.sql
           python3 ci/flow.py || { cat server.log; exit 1; }
       - name: JavaScript syntax check
         run: for f in web/*.js; do node --check "$f" || exit 1; done
