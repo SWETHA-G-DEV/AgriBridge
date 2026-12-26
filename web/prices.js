@@ -13,7 +13,8 @@ async function loadMarketPrices() {
     const data = await r.json();
     if (!r.ok || !data.prices || !data.prices.length) return;
 
-    const rows = data.prices.slice().sort((a, b) =>
+    const seen = new Set();
+    const rows = data.prices.filter((p) => { const k = p.commodity_name_en + p.market_name_en + p.grade; return !seen.has(k) && seen.add(k); }).sort((a, b) =>
       a.commodity_name_en.localeCompare(b.commodity_name_en) ||
       a.market_name_en.localeCompare(b.market_name_en)
     );
