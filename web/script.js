@@ -111,7 +111,7 @@ document.getElementById("compareForm")?.addEventListener("submit", function(even
   }
   const markets = [...document.querySelectorAll("#marketRows tr")].map((row, index) => {
     const cells = row.querySelectorAll("td");
-    return { index, market: cells[0]?.textContent.trim(), district: cells[1]?.textContent.trim(), crop: cells[2]?.textContent.trim(), price: Number((cells[3]?.textContent || "").replace(/[^0-9.]/g, "")) };
+    return { index, market: (cells[0]?.dataset.en || cells[0]?.textContent || "").trim(), district: (cells[1]?.dataset.en || cells[1]?.textContent || "").trim(), crop: (cells[2]?.dataset.en || cells[2]?.textContent || "").trim(), price: Number((cells[3]?.textContent || "").replace(/[^0-9.]/g, "")) };
   }).filter(m => m.market && m.crop.toLowerCase() === crop.toLowerCase() && m.price > 0);
   if (!markets.length) {
     output.innerHTML = `<div class="result-empty">${t.noCropMarket}</div>`;

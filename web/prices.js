@@ -178,8 +178,37 @@ document.addEventListener("submit", async (e) => {
 }, true);
 
 (function () {
-  const ROOTS = "#farmerMatches,#buyerMatches,#farmerInterests,#buyerInterests,#pendingPrices,#farmerMessage,#buyerMessage,#adminMessage";
+  const ROOTS = "#farmerMatches,#buyerMatches,#farmerInterests,#buyerInterests,#pendingPrices,#farmerMessage,#buyerMessage,#adminMessage,#farmerForm,#buyerForm,#compareForm,#marketRows,#comparisonResult";
   const RULES = [
+    [/^\s*Password\s*$/g, "கடவுச்சொல்"],
+    [/^\s*Mobile number\s*$/g, "கைபேசி எண்"],
+    [/^\s*Select crop\s*$/g, "பயிரைத் தேர்வு செய்க"],
+    [/^\s*Select\s*$/g, "தேர்வு செய்க"],
+    [/^\s*Variety \/ ரகம்\s*$/g, "ரகம்"],
+    [/^\s*Grade \/ தரம்\s*$/g, "தரம்"],
+    [/^\s*Use my location \/ என் இருப்பிடம்\s*$/g, "என் இருப்பிடம்"],
+    [/^\s*Transport \/ போக்குவரத்து\s*$/g, "போக்குவரத்து"],
+    [/^\s*Farmer delivers\s*$/g, "விவசாயி கொண்டு வருவார்"],
+    [/^\s*Buyer pickup\s*$/g, "வாங்குபவர் எடுத்துச் செல்வார்"],
+    [/^\s*Vehicle \/ வாகனம்\s*$/g, "வாகனம்"],
+    [/^\s*Transport cost \(₹\)\s*$/g, "போக்குவரத்துச் செலவு (₹)"],
+    [/^\s*From date \/ தொடக்க தேதி\s*$/g, "தொடக்க தேதி"],
+    [/^\s*To date \/ இறுதி தேதி\s*$/g, "இறுதி தேதி"],
+    [/^\s*Pickup radius \(km\) \/ தூரம்\s*$/g, "தூரம் (கி.மீ.)"],
+    [/^\s*Farmer Register\s*$/g, "விவசாயி பதிவு"],
+    [/^\s*Farmer Login\s*$/g, "விவசாயி உள்நுழைவு"],
+    [/^\s*Buyer Register\s*$/g, "வாங்குபவர் பதிவு"],
+    [/^\s*Buyer Login\s*$/g, "வாங்குபவர் உள்நுழைவு"],
+    [/^\s*Salem\s*$/g, "சேலம்"],
+    [/^\s*Attur\s*$/g, "ஆத்தூர்"],
+    [/^\s*Rasipuram\s*$/g, "ராசிபுரம்"],
+    [/^\s*Namakkal\s*$/g, "நாமக்கல்"],
+    [/Salem Market/g, "சேலம் சந்தை"],
+    [/Attur Market/g, "ஆத்தூர் சந்தை"],
+    [/Rasipuram Market/g, "ராசிபுரம் சந்தை"],
+    [/— Salem$/g, "— சேலம்"],
+    [/— Attur$/g, "— ஆத்தூர்"],
+    [/— Rasipuram$/g, "— ராசிபுரம்"],
     [/Matching buyers for your crop \((\d+)\)/g, "உங்கள் பயிருக்கு பொருந்தும் வாங்குபவர்கள் ($1)"],
     [/Matching farmers for your requirement \((\d+)\)/g, "உங்கள் தேவைக்கு பொருந்தும் விவசாயிகள் ($1)"],
     [/No matching buyers yet\. We will show them when a buyer posts a requirement\./g, "பொருந்தும் வாங்குபவர்கள் இன்னும் இல்லை. வாங்குபவர் கோரிக்கை பதிவிட்டால் இங்கே காட்டப்படும்."],
@@ -247,6 +276,7 @@ document.addEventListener("submit", async (e) => {
     const ta = lang() === "ta";
     document.querySelectorAll(ROOTS).forEach((root) => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      root.querySelectorAll("option:not([value])").forEach((o) => { o.value = o.textContent; });
       let node;
       while ((node = walker.nextNode())) {
         let rec = seen.get(node);
@@ -256,6 +286,7 @@ document.addEventListener("submit", async (e) => {
         const target = ta ? toTamil(rec.orig) : rec.orig;
         if (node.nodeValue !== target) node.nodeValue = target;
         rec.shown = target;
+        if (node.parentElement.tagName === "TD") node.parentElement.dataset.en = rec.orig;
         seen.set(node, rec);
       }
     });
