@@ -229,7 +229,13 @@ async fn main() {
             return;
         }
     };
+    // Run database migrations before starting the server
+    if let Err(error) = agribridge_storage::run_migrations(&pool).await {
+        eprintln!("Database migrations failed: {error}");
+        return;
+    }
 
+    println!("Database migrations completed successfully!");
     // Admin audit log table: illa-na pudhusaa undaakkum
     if let Err(error) = sqlx::query(
         "CREATE TABLE IF NOT EXISTS audit_log (

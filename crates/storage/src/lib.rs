@@ -6,7 +6,13 @@ pub mod price_repository;
 
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
-
+pub async fn run_migrations(
+    pool: &PgPool,
+) -> Result<(), sqlx::migrate::MigrateError> {
+    sqlx::migrate!("./migrations")
+        .run(pool)
+        .await
+}
 /// Connect using DATABASE_URL from .env
 pub async fn connect_from_env() -> Result<PgPool, Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
