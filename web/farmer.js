@@ -193,10 +193,6 @@ document.addEventListener("submit", async (e) => {
   const f = Object.fromEntries(new FormData(form));
   const msg = document.getElementById("farmerMessage");
 
-  if (f.otp !== "123456") {
-    msg.textContent = "Incorrect OTP. Use demo OTP 123456.";
-    return;
-  }
 
   const body = {
     commodity: f.crop,
