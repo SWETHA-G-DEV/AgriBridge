@@ -113,7 +113,7 @@ async function setupAgriAuth() {
         "Success! You can now submit your " +
         (role === "farmer" ? "crop listing." : "requirement.");
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = navigator.onLine ? error.message : "Internet இல்லை. Login பண்ணியிருந்தா கீழே உள்ள submit button அழுத்துங்க.";
     }
   }
 
