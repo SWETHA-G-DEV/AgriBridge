@@ -230,6 +230,25 @@ async fn main() {
         }
     };
 
+    // Admin audit log table: illa-na pudhusaa undaakkum
+    if let Err(error) = sqlx::query(
+        "CREATE TABLE IF NOT EXISTS audit_log (
+            id BIGSERIAL PRIMARY KEY,
+            admin_id UUID NOT NULL,
+            action TEXT NOT NULL,
+            price_id UUID NOT NULL,
+            old_paise BIGINT,
+            new_paise BIGINT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )",
+    )
+    .execute(&pool)
+    .await
+    {
+        eprintln!("Audit log setup failed: {error}");
+        return;
+    }
+
     let state = AppState { pool };
     let app = create_app(state);
 

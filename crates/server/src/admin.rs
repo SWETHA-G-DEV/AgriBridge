@@ -119,13 +119,18 @@ pub async fn set_price_status(
     }
 
     let updated = sqlx::query_scalar::<_, String>(
-        "UPDATE price_observations
-         SET status = $2::text
-         WHERE id = $1::uuid AND status = 'pending'
-         RETURNING status",
+        "WITH changed AS (
+           UPDATE price_observations
+           SET status = $2::text
+           WHERE id = $1::uuid AND status = 'pending'
+           RETURNING id, status, modal_paise)
+         INSERT INTO audit_log (admin_id, action, price_id, new_paise)
+         SELECT $3::uuid, status, id, modal_paise FROM changed
+         RETURNING action",
     )
     .bind(param.price_id.trim())
     .bind(status)
+    .bind(&user.id)
     .fetch_optional(&state.pool)
     .await
     .map_err(db_error)?;
@@ -172,21 +177,26 @@ pub async fn create_price(
     let paise = (body.price * 100.0).round() as i64;
 
     let updated = sqlx::query_scalar::<_, String>(
-        "UPDATE price_observations p
+        "WITH changed AS (
+         UPDATE price_observations p
          SET min_paise = $3::int8, modal_paise = $3::int8, max_paise = $3::int8,
              status = 'approved'
-         FROM markets m, commodities c
-         WHERE p.market_id = m.id AND p.commodity_id = c.id
+         FROM markets m, commodities c, price_observations old
+         WHERE old.id = p.id AND p.market_id = m.id AND p.commodity_id = c.id
            AND (lower(m.name_en) = lower($1::text)
                 OR lower(m.name_en) = lower($1::text) || ' market')
            AND lower(c.name_en) = lower($2::text)
            AND p.source = 'ADMIN' AND p.grade = 'FAQ'
            AND p.price_date = CURRENT_DATE
-         RETURNING p.id::text",
+         RETURNING p.id, old.modal_paise AS old_paise)
+         INSERT INTO audit_log (admin_id, action, price_id, old_paise, new_paise)
+         SELECT $4::uuid, 'updated', id, old_paise, $3::int8 FROM changed
+         RETURNING price_id::text",
     )
     .bind(market)
     .bind(commodity)
     .bind(paise)
+    .bind(&user.id)
     .fetch_optional(&state.pool)
     .await
     .map_err(db_error)?;
@@ -204,18 +214,23 @@ pub async fn create_price(
     }
 
     let created = sqlx::query_scalar::<_, String>(
-        "INSERT INTO price_observations
+        "WITH changed AS (
+         INSERT INTO price_observations
             (market_id, commodity_id, grade, price_date, min_paise, modal_paise, max_paise, source, status)
          SELECT m.id, c.id, 'FAQ', CURRENT_DATE, $3::int8, $3::int8, $3::int8, 'ADMIN', 'approved'
          FROM markets m, commodities c
          WHERE (lower(m.name_en) = lower($1::text)
                 OR lower(m.name_en) = lower($1::text) || ' market')
            AND lower(c.name_en) = lower($2::text)
-         RETURNING id::text",
+         RETURNING id)
+         INSERT INTO audit_log (admin_id, action, price_id, new_paise)
+         SELECT $4::uuid, 'created', id, $3::int8 FROM changed
+         RETURNING price_id::text",
     )
     .bind(market)
     .bind(commodity)
     .bind(paise)
+    .bind(&user.id)
     .fetch_optional(&state.pool)
     .await
     .map_err(db_error)?;
