@@ -40,6 +40,7 @@ async function loadMarketPrices() {
     });
 
     const cf = document.getElementById("compareForm");
+    await loadMarketFees(rows);
     if (cf) cf.requestSubmit();
   } catch (err) {
     console.log("Could not load prices from backend", err);
@@ -416,3 +417,17 @@ function showOfflineNote(headers) {
 }
 window.addEventListener("online", loadMarketPrices);
 window.addEventListener("offline", loadMarketPrices);
+
+// FR-04: market fee (100 bps = 1%)
+async function loadMarketFees(rows) {
+  window.marketFeeBps = window.marketFeeBps || {};
+  for (const crop of new Set(rows.map((p) => p.commodity_name_en))) {
+    try {
+      const r = await fetch(PRICES_API + "/api/prices/net?commodity=" + encodeURIComponent(crop));
+      const d = await r.json();
+      (d.markets || []).forEach((m) => { window.marketFeeBps[m.market_name_en] = m.fee_bps; });
+    } catch (err) {
+      console.log("Could not load market fee", err);
+    }
+  }
+}
