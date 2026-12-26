@@ -151,7 +151,7 @@ select,input {
   border-radius:17px;
   overflow:hidden;
   position:relative;
-  background:linear-gradient(90deg,rgba(13,47,30,.92),rgba(13,47,30,.48),rgba(13,47,30,.08)),url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=90") center 52%/cover;
+  background:linear-gradient(90deg,rgba(13,47,30,.92),rgba(13,47,30,.48),rgba(13,47,30,.08)),url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=65") center 52%/cover;
   display:flex;
   align-items:center;
   padding:35px 42px;

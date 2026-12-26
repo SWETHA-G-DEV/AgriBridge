@@ -1,5 +1,5 @@
-const CACHE = "agribridge-v9";
-const SHELL = ["/", "/index.html", "/style.css", "/auth.js","/voice.js","/offline.js", "/script.js", "/backend.js", "/farmer.js", "/prices.js", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+const CACHE = "agribridge-v10";
+const SHELL = ["/", "/index.html", "/style.css", "/auth.js","/ui.css","/voice.js","/offline.js", "/script.js", "/backend.js", "/farmer.js", "/prices.js", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 const CACHEABLE_API = ["/api/prices", "/api/markets", "/api/commodities"];
 
 self.addEventListener("install", (e) => {

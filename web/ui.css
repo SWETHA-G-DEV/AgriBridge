@@ -1,0 +1,28 @@
+/* Readable, thumb-friendly layer on top of style.css */
+body{font-size:16px;line-height:1.5}
+input,select,textarea{font-size:16px;min-height:48px}
+input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px}
+.primary,.small-btn{min-height:48px;font-size:15px}
+.eyebrow,.pill{display:none}
+.hero p,.compare-heading p,.result-empty{font-size:15px}
+.comparison-table th,.comparison-table td{font-size:14px}
+:focus-visible{outline:3px solid #d8b66f;outline-offset:2px}
+@media(max-width:680px){
+  body{padding-bottom:76px}
+  .sidebar{padding:10px 14px}
+  .brand{margin:0}
+  .sidebar .side-label{display:none}
+  .sidebar .nav{position:fixed;bottom:0;z-index:50;width:20%;height:68px;margin:0;padding:6px 2px;border-radius:0;background:#173e2c;flex-direction:column;justify-content:center;gap:2px;font-size:11px;line-height:1.2;text-align:center}
+  .sidebar .nav.active{background:#2d5a41;box-shadow:inset 0 4px #d8b66f}
+  .sidebar .nav:nth-of-type(1){left:0}
+  .sidebar .nav:nth-of-type(2){left:20%}
+  .sidebar .nav:nth-of-type(3){left:40%}
+  .sidebar .nav:nth-of-type(4){left:60%}
+  .sidebar .nav:nth-of-type(5){left:80%}
+  .hero{height:auto;min-height:240px;padding:24px 18px}
+  .hero h2{font-size:28px}
+  .compare-card,.form-card{padding:16px}
+  .compare-controls{grid-template-columns:1fr}
+  .comparison-result{overflow-x:auto}
+  div[style*="z-index: 10000"],div[style*="z-index: 9999"]{bottom:80px!important}
+}

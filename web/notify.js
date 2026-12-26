@@ -111,6 +111,6 @@
       if (window.Notification && Notification.permission === "default") Notification.requestPermission();
     }, { once: true });
     tick();
-    setInterval(tick, 5000);
+    setInterval(() => { if (!document.hidden) tick(); }, 20000);
   });
 })();
