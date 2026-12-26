@@ -220,7 +220,6 @@ document.addEventListener("submit", async (e) => {
     [/Crop listing saved to database!/g, "பயிர் விவரம் தரவுத்தளத்தில் சேமிக்கப்பட்டது!"],
     [/Buyer requirement saved to database!/g, "வாங்குபவர் கோரிக்கை தரவுத்தளத்தில் சேமிக்கப்பட்டது!"],
     [/Market price saved to database!/g, "சந்தை விலை தரவுத்தளத்தில் சேமிக்கப்பட்டது!"],
-    [/Incorrect OTP\. Use demo OTP 123456\./g, "OTP தவறானது. மாதிரி OTP 123456 பயன்படுத்தவும்."],
     [/Cannot reach backend\. Is the server running\?/g, "சர்வருடன் இணைக்க முடியவில்லை. சர்வர் இயங்குகிறதா?"],
     [/^Error: /g, "பிழை: "],
     [/Tomato/g, "தக்காளி"],
