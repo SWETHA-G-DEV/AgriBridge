@@ -25,7 +25,7 @@
       const path = new URL(input.url || input, location.href).pathname;
       const role = ROLES[path];
       const session = role && getAgriSession(role);
-      if (options.method !== "POST" || !session) throw error;
+      if (options.method !== "POST" || !session) throw new Error("Server-ai thodarbu kolla mudiyala: " + path);
 
       const q = read();
       if (!q.some((e) => e.path === path && e.body === options.body && e.userId === session.user.id)) {
