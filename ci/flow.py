@@ -29,9 +29,14 @@ other = user("X", "9000000013", "buyer")
 soon = lambda days: (date.today() + timedelta(days=days)).isoformat()
 
 listing = call(201, "POST", "/listings", {"commodity": "Tomato", "quantity_kg": 100,
-    "village": "V", "harvest_date": soon(2), "asking_price": 25, "variety": "Country", "grade": "A"}, farmer)["id"]
+    "village": "V", "harvest_date": soon(2), "asking_price": 25, "variety": "Country", "grade": "A", "lat": 11.664, "lon": 78.146}, farmer)["id"]
 demand = call(201, "POST", "/demands", {"commodity": "Tomato", "qty_min_kg": 50,
-    "qty_max_kg": 150, "needed_by": soon(4), "offer_price": 27}, buyer)["id"]
+    "qty_max_kg": 150, "needed_by": soon(4), "offer_price": 27,
+    "needed_from": soon(0), "radius_km": 20, "lat": 11.70, "lon": 78.15}, buyer)["id"]
+# thoorathil irukkura buyer-ku (5 km radius) match aaga koodadhu
+far = call(201, "POST", "/demands", {"commodity": "Tomato", "qty_min_kg": 50, "qty_max_kg": 150,
+    "needed_by": soon(4), "radius_km": 5, "lat": 11.341, "lon": 77.717}, other)["id"]
+assert call(200, "GET", "/matches/demand?demand_id=" + far, token=other)["count"] == 0
 
 assert call(200, "GET", "/matches/listing?listing_id=" + listing, token=farmer)["count"] == 1
 assert call(200, "GET", "/matches/demand?demand_id=" + demand, token=buyer)["count"] == 1

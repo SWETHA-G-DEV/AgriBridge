@@ -74,7 +74,11 @@ pub async fn matches_for_listing(
            AND l.farmer_id = $2::uuid
            AND l.status = 'open'
            AND l.quantity_kg >= d.qty_min_kg
-           AND d.needed_by >= l.harvest_date",
+           AND d.needed_by >= l.harvest_date
+           AND (d.needed_from IS NULL OR l.harvest_date >= d.needed_from)
+           AND (d.radius_km IS NULL OR l.lat IS NULL OR 6371 * acos(least(1,
+                sin(radians(d.lat)) * sin(radians(l.lat))
+                + cos(radians(d.lat)) * cos(radians(l.lat)) * cos(radians(l.lon - d.lon)))) <= d.radius_km)",
     )
     .bind(param.listing_id.trim())
     .bind(&user.id)
@@ -170,7 +174,11 @@ pub async fn matches_for_demand(
            AND d.buyer_id = $2::uuid
            AND d.status = 'open'
            AND l.quantity_kg >= d.qty_min_kg
-           AND d.needed_by >= l.harvest_date",
+           AND d.needed_by >= l.harvest_date
+           AND (d.needed_from IS NULL OR l.harvest_date >= d.needed_from)
+           AND (d.radius_km IS NULL OR l.lat IS NULL OR 6371 * acos(least(1,
+                sin(radians(d.lat)) * sin(radians(l.lat))
+                + cos(radians(d.lat)) * cos(radians(l.lat)) * cos(radians(l.lon - d.lon)))) <= d.radius_km)",
     )
     .bind(param.demand_id.trim())
     .bind(&user.id)

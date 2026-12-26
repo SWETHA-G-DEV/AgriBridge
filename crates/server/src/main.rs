@@ -260,6 +260,18 @@ async fn main() {
         return;
     }
 
+    // FR-06: date window, pickup radius
+    for sql in [
+        "ALTER TABLE listings ADD COLUMN IF NOT EXISTS lat float8, ADD COLUMN IF NOT EXISTS lon float8",
+        "ALTER TABLE demands ADD COLUMN IF NOT EXISTS lat float8, ADD COLUMN IF NOT EXISTS lon float8,
+         ADD COLUMN IF NOT EXISTS needed_from date, ADD COLUMN IF NOT EXISTS radius_km int",
+    ] {
+        if let Err(error) = sqlx::query(sql).execute(&pool).await {
+            eprintln!("Location columns setup failed: {error}");
+            return;
+        }
+    }
+
     let state = AppState { pool };
     let app = create_app(state);
 

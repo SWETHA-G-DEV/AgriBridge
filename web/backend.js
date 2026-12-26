@@ -203,8 +203,14 @@ document.addEventListener("submit", async (e) => {
     commodity: f.crop,
     qty_min_kg: qty,
     qty_max_kg: qty,
-    needed_by: d.toISOString().slice(0, 10)
+    needed_by: f.needed_by || d.toISOString().slice(0, 10)
   };
+  if (f.needed_from) body.needed_from = f.needed_from;
+  if (f.radius) {
+    body.radius_km = Number(f.radius);
+    try { Object.assign(body, await myLocation()); }
+    catch (err) { msg.textContent = "Error: location not available. Allow it or clear the radius."; return; }
+  }
   if (f.price) body.offer_price = Number(f.price);
 
   try {
@@ -273,4 +279,9 @@ function makeEl(tag, text) {
   const el = document.createElement(tag);
   el.textContent = text;
   return el;
+}
+
+function myLocation() {
+  return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }), reject, { timeout: 10000 }));
 }

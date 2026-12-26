@@ -26,6 +26,8 @@ pub struct CreateListing {
     pub transport_cost: Option<f64>,
     pub variety: Option<String>,
     pub grade: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -79,8 +81,8 @@ pub async fn create_listing(
 
     let result = sqlx::query_scalar::<_, String>(
         "INSERT INTO listings
-            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise, transport_mode, vehicle_type, transport_paise, variety, grade)
-         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8, $7::text, $8::text, $9::int8, $10::text, $11::text
+            (farmer_id, commodity_id, quantity_kg, village, harvest_date, asking_paise, transport_mode, vehicle_type, transport_paise, variety, grade, lat, lon)
+         SELECT $1::uuid, c.id, $3::int4, $4::text, $5::date, $6::int8, $7::text, $8::text, $9::int8, $10::text, $11::text, round($12::float8::numeric, 3), round($13::float8::numeric, 3)
          FROM commodities c
          WHERE lower(c.name_en) = lower($2::text)
          RETURNING id::text",
@@ -96,6 +98,8 @@ pub async fn create_listing(
     .bind(body.transport_cost.map(|c| (c * 100.0).round() as i64))
     .bind(variety)
     .bind(grade)
+    .bind(body.lat.filter(|v| v.abs() <= 90.0))
+    .bind(body.lon.filter(|v| v.abs() <= 180.0))
     .fetch_optional(&state.pool)
     .await;
 

@@ -55,7 +55,11 @@ pub async fn create_interest(
             l.farmer_id::text,
             d.buyer_id::text,
             (l.quantity_kg >= d.qty_min_kg),
-            (d.needed_by >= l.harvest_date)
+            (d.needed_by >= l.harvest_date
+           AND (d.needed_from IS NULL OR l.harvest_date >= d.needed_from)
+           AND (d.radius_km IS NULL OR l.lat IS NULL OR 6371 * acos(least(1,
+                sin(radians(d.lat)) * sin(radians(l.lat))
+                + cos(radians(d.lat)) * cos(radians(l.lat)) * cos(radians(l.lon - d.lon)))) <= d.radius_km))
          FROM listings l
          JOIN demands d ON d.commodity_id = l.commodity_id
          WHERE l.id = $1::uuid AND d.id = $2::uuid
@@ -84,7 +88,7 @@ pub async fn create_interest(
     if !date_ok {
         return Err(api_error(
             StatusCode::BAD_REQUEST,
-            "Farmer harvest date is after the buyer's required date",
+            "Harvest date or distance does not fit the buyer's requirement",
         ));
     }
 

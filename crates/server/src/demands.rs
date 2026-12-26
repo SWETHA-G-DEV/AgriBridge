@@ -21,6 +21,10 @@ pub struct CreateDemand {
     pub needed_by: String,
     /// Optional offer price in rupees per kg
     pub offer_price: Option<f64>,
+    pub needed_from: Option<String>,
+    pub radius_km: Option<i32>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -53,6 +57,16 @@ pub async fn create_demand(
         ));
     }
 
+    let needed_from = body.needed_from.as_deref().map(str::trim).filter(|v| !v.is_empty());
+    if needed_from.is_some_and(|from| from > needed_by) {
+        return Err(api_error(StatusCode::BAD_REQUEST, "From date must not be after To date"));
+    }
+    let lat = body.lat.filter(|v| v.abs() <= 90.0);
+    let lon = body.lon.filter(|v| v.abs() <= 180.0);
+    if body.radius_km.is_some_and(|r| !(1..=500).contains(&r) || lat.is_none() || lon.is_none()) {
+        return Err(api_error(StatusCode::BAD_REQUEST, "Radius needs your location and must be 1 to 500 km"));
+    }
+
     let offer_paise: Option<i64> = match body.offer_price {
         None => None,
         Some(price) if price.is_finite() && price > 0.0 && price <= 1_000_000.0 => {
@@ -68,8 +82,8 @@ pub async fn create_demand(
 
     let result = sqlx::query_scalar::<_, String>(
         "INSERT INTO demands
-            (buyer_id, commodity_id, qty_min_kg, qty_max_kg, needed_by, offer_paise)
-         SELECT $1::uuid, c.id, $3::int4, $4::int4, $5::date, $6::int8
+            (buyer_id, commodity_id, qty_min_kg, qty_max_kg, needed_by, offer_paise, needed_from, radius_km, lat, lon)
+         SELECT $1::uuid, c.id, $3::int4, $4::int4, $5::date, $6::int8, $7::date, $8::int4, round($9::float8::numeric, 3), round($10::float8::numeric, 3)
          FROM commodities c
          WHERE lower(c.name_en) = lower($2::text)
          RETURNING id::text",
@@ -80,6 +94,10 @@ pub async fn create_demand(
     .bind(body.qty_max_kg)
     .bind(needed_by)
     .bind(offer_paise)
+    .bind(needed_from)
+    .bind(body.radius_km)
+    .bind(lat)
+    .bind(lon)
     .fetch_optional(&state.pool)
     .await;
 

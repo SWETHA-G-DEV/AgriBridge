@@ -207,6 +207,11 @@ document.addEventListener("submit", async (e) => {
   if (f.vehicle_type) body.vehicle_type = f.vehicle_type;
   if (f.transport_cost) body.transport_cost = Number(f.transport_cost);
 
+  if (f.use_location) {
+    try { Object.assign(body, await myLocation()); }
+    catch (err) { msg.textContent = "Error: location not available. Allow it or untick the box."; return; }
+  }
+
   try {
     const r = await fetch(API_URL + "/api/listings", {
       method: "POST",
