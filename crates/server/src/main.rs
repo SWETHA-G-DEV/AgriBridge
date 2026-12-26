@@ -16,6 +16,7 @@ mod admin;
 mod auth;
 mod auth_routes;
 mod demands;
+mod feedback;
 mod interests;
 mod listings;
 mod matching;
@@ -193,6 +194,7 @@ fn create_app(state: AppState) -> Router {
             axum::routing::post(interests::decline_interest),
         )
         .route("/api/interests/contact", get(interests::contact))
+        .route("/api/feedback", get(feedback::list).post(feedback::create))
         .route("/api/admin/prices/pending", get(admin::pending_prices))
         .route(
             "/api/admin/prices",
