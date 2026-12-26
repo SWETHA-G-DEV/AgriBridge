@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: agribridge_user
+          POSTGRES_PASSWORD: agribridge_dev_password
+          POSTGRES_DB: agribridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U agribridge_user -d agribridge"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGPASSWORD: agribridge_dev_password
+      DATABASE_URL: postgres://agribridge_user:agribridge_dev_password@127.0.0.1:5432/citest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Database setup
+        run: |
+          createdb -h 127.0.0.1 -U agribridge_user -T template0 citest
+          psql -h 127.0.0.1 -U agribridge_user -d citest -v ON_ERROR_STOP=1 -q -f schema.sql
+          psql -h 127.0.0.1 -U agribridge_user -d citest -v ON_ERROR_STOP=1 -q -f ci/seed.sql
+      - name: Rust tests
+        run: cargo test --workspace --no-fail-fast
+      - name: JavaScript syntax check
+        run: for f in web/*.js; do node --check "$f" || exit 1; done
