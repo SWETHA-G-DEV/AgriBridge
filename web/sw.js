@@ -1,5 +1,5 @@
-const CACHE = "agribridge-v3";
-const SHELL = ["/", "/index.html", "/style.css", "/script.js", "/backend.js", "/farmer.js", "/prices.js", "/manifest.json", "/icon-192.png", "/icon-512.png"];
+const CACHE = "agribridge-v4";
+const SHELL = ["/", "/index.html", "/style.css", "/auth.js", "/script.js", "/backend.js", "/farmer.js", "/prices.js", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 const CACHEABLE_API = ["/api/prices", "/api/markets", "/api/commodities"];
 
 self.addEventListener("install", (e) => {
@@ -34,6 +34,11 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match("/index.html")))
+      .catch(() => caches.match(req).then((hit) => {
+        if (!hit) return caches.match("/index.html");
+        const headers = new Headers(hit.headers);
+        headers.set("x-from-cache", "1");
+        return new Response(hit.body, { status: hit.status, headers });
+      }))
   );
 });

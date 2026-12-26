@@ -11,6 +11,7 @@ async function loadMarketPrices() {
   try {
     const r = await fetch(PRICES_API + "/api/prices?status=approved");
     const data = await r.json();
+    showOfflineNote(r.headers);
     if (!r.ok || !data.prices || !data.prices.length) return;
 
     const seen = new Set();
@@ -395,3 +396,23 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("adminForm").after(box);
 });
+
+// FR-11: offline-la pazhaiya copy-na neram kaattum
+function showOfflineNote(headers) {
+  const table = document.getElementById("marketRows").closest("table");
+  let note = document.getElementById("offlineNote");
+  if (!note) {
+
+    note = document.createElement("p");
+    note.id = "offlineNote";
+    note.style.cssText = "color:#a33a3a;font-weight:600";
+    table.before(note);
+  }
+  note.hidden = headers.get("x-from-cache") !== "1";
+  if (note.hidden) return;
+  const ta = localStorage.getItem("agriLanguage") === "ta";
+  const time = new Date(headers.get("date")).toLocaleString("en-IN");
+  note.textContent = (ta ? "இணைப்பு இல்லை. விலைகள் எடுத்த நேரம்: " : "Offline. Prices as of ") + time;
+}
+window.addEventListener("online", loadMarketPrices);
+window.addEventListener("offline", loadMarketPrices);
