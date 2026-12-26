@@ -8,13 +8,13 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     const panel = document.createElement("div");
-    panel.style.cssText = "margin:12px;text-align:center;";
+    panel.style.cssText = "position:fixed;right:12px;bottom:12px;max-width:300px;z-index:10000;text-align:right;";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = "🎤 விலை கேளுங்கள்";
     btn.style.cssText = "min-height:52px;padding:0 20px;font-size:18px;";
     const out = document.createElement("div");
-    out.style.cssText = "margin-top:8px;white-space:pre-line;";
+    out.style.cssText = "margin-top:8px;white-space:pre-line;background:#fff;color:#1b2a16;border-radius:10px;padding:0 10px;";
     panel.append(btn, out);
     document.body.prepend(panel);
 
