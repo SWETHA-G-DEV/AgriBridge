@@ -28,5 +28,11 @@ jobs:
           psql -h 127.0.0.1 -U agribridge_user -d citest -v ON_ERROR_STOP=1 -q -f ci/seed.sql
       - name: Rust tests
         run: cargo test --workspace --no-fail-fast
+      - name: Farmer buyer flow test
+        run: |
+          cargo build -p agribridge-server
+          ./target/debug/agribridge-server > server.log 2>&1 &
+          curl -sf --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/health
+          python3 ci/flow.py || { cat server.log; exit 1; }
       - name: JavaScript syntax check
         run: for f in web/*.js; do node --check "$f" || exit 1; done
